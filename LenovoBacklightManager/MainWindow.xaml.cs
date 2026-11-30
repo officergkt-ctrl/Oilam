@@ -79,11 +79,11 @@ public partial class MainWindow : Window
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true)!;
-            string exe = Environment.ProcessPath ?? System.Reflection.Assembly.GetExecutingAssembly().Location;
+            string exe = Environment.ProcessPath ?? System.IO.Path.Combine(AppContext.BaseDirectory, "LenovoBacklightManager.exe");
             if (StartupCheck.IsChecked == true) key.SetValue("LenovoBacklightManager", $"\"{exe}\"");
             else key.DeleteValue("LenovoBacklightManager", false);
         }
-        catch (Exception ex) { MessageBox.Show("Could not update startup setting: " + ex.Message, "Lenovo Backlight Manager"); StartupCheck.IsChecked = IsStartupEnabled(); }
+        catch (Exception ex) { System.Windows.MessageBox.Show("Could not update startup setting: " + ex.Message, "Lenovo Backlight Manager"); StartupCheck.IsChecked = IsStartupEnabled(); }
     }
     private static bool IsStartupEnabled()
     {
