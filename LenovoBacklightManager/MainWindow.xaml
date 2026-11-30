@@ -1,0 +1,36 @@
+<Window x:Class="LenovoBacklightManager.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Lenovo Backlight Manager" Height="650" Width="760" MinHeight="580" MinWidth="680" WindowStartupLocation="CenterScreen">
+ <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="22">
+  <TextBlock Text="Lenovo Backlight Manager" FontSize="25" FontWeight="SemiBold"/>
+  <TextBlock Text="IdeaPad Slim 3 15AMN8 · Windows 11" Foreground="Gray" Margin="0,2,0,16"/>
+  <GroupBox Header="Device status" Padding="12"><StackPanel>
+   <TextBlock x:Name="StatusText" Text="Checking for Lenovo backlight support…" TextWrapping="Wrap" Margin="0,0,0,8"/>
+   <Button Content="Check compatibility again" HorizontalAlignment="Left" Click="Check_Click"/>
+   <TextBlock Text="If this app cannot control the keyboard, use Fn + Space to check the laptop's built-in control." Foreground="Gray" TextWrapping="Wrap" Margin="4,6,4,0"/>
+  </StackPanel></GroupBox>
+  <GroupBox Header="Manual control" Padding="12" Margin="0,12,0,0"><StackPanel>
+   <TextBlock Text="Only levels reported by the laptop will be enabled." Foreground="Gray"/>
+   <WrapPanel><Button x:Name="OffButton" Content="Off" IsEnabled="False" Click="Off_Click"/><Button x:Name="LowButton" Content="Low" IsEnabled="False" Click="Low_Click"/><Button x:Name="HighButton" Content="High" IsEnabled="False" Click="High_Click"/></WrapPanel>
+  </StackPanel></GroupBox>
+  <GroupBox Header="Automatic day / night" Padding="12" Margin="0,12,0,0"><StackPanel>
+   <CheckBox x:Name="AutoCheck" Content="Enable automatic day/night switching" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+   <WrapPanel Margin="0,8"><TextBlock Text="Day starts" VerticalAlignment="Center"/><TextBox x:Name="DayStart" Text="07:00" Width="65" Margin="8,0,18,0"/><TextBlock Text="Night starts" VerticalAlignment="Center"/><TextBox x:Name="NightStart" Text="19:00" Width="65" Margin="8,0,0,0"/></WrapPanel>
+   <TextBlock Text="The app will use High during the day and Low at night, if the device supports those levels." Foreground="Gray" TextWrapping="Wrap"/>
+  </StackPanel></GroupBox>
+  <GroupBox Header="Schedule" Padding="12" Margin="0,12,0,0"><StackPanel>
+   <CheckBox x:Name="ScheduleCheck" Content="Enable scheduled backlight window" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+   <WrapPanel Margin="0,8"><TextBlock Text="Turn on" VerticalAlignment="Center"/><TextBox x:Name="ScheduleOn" Text="07:00" Width="65" Margin="8,0,18,0"/><TextBlock Text="Turn off" VerticalAlignment="Center"/><TextBox x:Name="ScheduleOff" Text="23:00" Width="65" Margin="8,0,0,0"/></WrapPanel>
+  </StackPanel></GroupBox>
+  <GroupBox Header="Room brightness (webcam)" Padding="12" Margin="0,12,0,0"><StackPanel>
+   <CheckBox x:Name="CameraCheck" Content="Use webcam brightness estimate" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+   <TextBlock Text="Uses one local webcam frame for a rough brightness estimate. No images are saved or uploaded. Camera exposure and lighting can affect results." Foreground="Gray" TextWrapping="Wrap" Margin="0,5,0,8"/>
+   <Button Content="Test room brightness" HorizontalAlignment="Left" Click="Camera_Click"/>
+   <TextBlock x:Name="CameraStatus" Text="No camera sample taken." Margin="4,6,0,0"/>
+  </StackPanel></GroupBox>
+  <GroupBox Header="Windows" Padding="12" Margin="0,12,0,0"><StackPanel>
+   <CheckBox x:Name="StartupCheck" Content="Start this app when I sign in" Click="Startup_Click"/>
+   <CheckBox x:Name="KeepCheck" Content="Keep backlight refreshed while the app is running (best effort)" Checked="SettingsChanged" Unchecked="SettingsChanged" Margin="0,8,0,0"/>
+   <TextBlock Text="This cannot override a timeout enforced by laptop firmware. Settings are currently held while the app is open." Foreground="Gray" TextWrapping="Wrap" Margin="0,5,0,0"/>
+  </StackPanel></GroupBox>
+  <TextBlock Text="Experimental hardware support · No driver installation · No security settings changed" Foreground="Gray" Margin="0,16,0,0" TextWrapping="Wrap"/>
+ </StackPanel></ScrollViewer>
+</Window>
