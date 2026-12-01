@@ -1,0 +1,53 @@
+name: Build Hebrew Handwriting OCR (Windows)
+
+on:
+  push:
+    paths:
+      - 'HebrewHandwritingOCR/**'
+      - '.github/workflows/hebrew-handwriting-ocr.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install CPU PyTorch and app dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install pillow pyinstaller huggingface_hub
+          python -m pip install git+https://github.com/itayinbar/heb-ocr.git
+
+      - name: Download Hebrew handwriting model for offline use
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path HebrewHandwritingOCR/models | Out-Null
+          hf download itayinbar/Mishkefet-v1 mishkefet-v1.pt hebrew_char6.pkl hebrew_words.pkl --local-dir HebrewHandwritingOCR/models
+
+      - name: Build standalone Windows executable
+        shell: pwsh
+        working-directory: HebrewHandwritingOCR
+        run: |
+          pyinstaller --noconfirm --clean --windowed --onefile --name HebrewHandwritingOCR --add-data "models;models" --collect-all torch --collect-all hebocr app.py
+
+      - name: Upload Windows app
+        uses: actions/upload-artifact@v4
+        with:
+          name: HebrewHandwritingOCR-Windows-x64
+          path: HebrewHandwritingOCR/dist/HebrewHandwritingOCR.exe
+          if-no-files-found: error
+          retention-days: 14
