@@ -11,6 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 APP_TITLE = "Torah Handwriting OCR"
+TORAH_STARTER_WORDS = ["תיקו", "איבעיא", "פשיטא", "מנא", "לן", "הכא", "התם", "איתמר", "מתניתין", "ברייתא", "גמרא", "תוספות", "רשב״א", "ריטב״א", "רמב״ם", "רמב״ן", "רא״ש", "שו״ע", "סמ״ע", "ש״ך", "קצות", "נתיבות", "חידושי", "הלכה", "אגדה", "אמורא", "תנא", "מימרא", "סוגיא", "קושיא", "תירוץ"]
 MODEL_FILES = ("mishkefet-v1.pt", "hebrew_char6.pkl", "hebrew_words.pkl")
 LOW_CONFIDENCE = 0.78
 
@@ -42,6 +43,8 @@ class ProfileStore:
                     label TEXT NOT NULL, image_path TEXT NOT NULL);
             """)
             db.execute("INSERT OR IGNORE INTO profiles(name) VALUES(?)", ("Default",))
+            pid = db.execute("SELECT id FROM profiles WHERE name=?", ("Default",)).fetchone()[0]
+            db.executemany("INSERT OR IGNORE INTO words(profile_id,word) VALUES(?,?)", [(pid, w) for w in TORAH_STARTER_WORDS])
 
     def connect(self):
         return sqlite3.connect(self.db_path)
@@ -58,6 +61,8 @@ class ProfileStore:
     def add_profile(self, name):
         with self.connect() as db:
             db.execute("INSERT INTO profiles(name) VALUES(?)", (name.strip(),))
+            pid = db.execute("SELECT id FROM profiles WHERE name=?", (name.strip(),)).fetchone()[0]
+            db.executemany("INSERT OR IGNORE INTO words(profile_id,word) VALUES(?,?)", [(pid, w) for w in TORAH_STARTER_WORDS])
 
     def add_word(self, pid, word):
         with self.connect() as db:
@@ -192,7 +197,7 @@ class TorahOCRApp:
         if word and word.strip():
             self.store.add_word(self.active_pid(), word.strip())
             self.refresh_profile_info()
-            self.status.set("Added to this profile's local dictionary. It will be available as a recognition hint.")
+            self.status.set("Added to this profile's personal Torah vocabulary. Future readings will prefer this spelling without blocking unknown words.")
     
     def open_image(self):
         path = filedialog.askopenfilename(title="Choose handwritten page",
@@ -232,6 +237,12 @@ class TorahOCRApp:
     def worker(self):
         try:
             rec = self.load_recognizer()
+            # Add this writer profile's personal Torah vocabulary to the word prior.
+            for term in self.store.words(self.active_pid()):
+                for token in re.findall("[א-ת']+", term):
+                    rec.word_lm.counts[token] += 12
+                    rec.word_lm.total += 12
+            rec.word_lm._cache.clear()
             transcript, records = rec.read_page(self.page_image)
             self.root.after(0, self.show_result, transcript, records, None)
         except Exception as exc:
@@ -246,7 +257,6 @@ class TorahOCRApp:
                 for a, b in zip(old, new):
                     if a != b and len(a) > 1:
                         mapping[a] = b
-        words = self.store.words(self.active_pid())
         if mapping:
             transcript = re.sub(r"[^\s]+", lambda m: mapping.get(m.group(0), m.group(0)), transcript)
         # Dictionary entries are retained as profile vocabulary and shown in the profile
@@ -306,7 +316,7 @@ class TorahOCRApp:
         crop = self.page_image.crop((x, y, x+w, y+h))
         path = self.store.save_sample(self.active_pid(), label, crop)
         self.refresh_profile_info()
-        self.status.set(f"Saved labelled sample {label} to this profile: {path.name}. Samples are stored locally for profile training.")
+        self.status.set(f"Saved labelled sample {label} to this profile: {path.name}. Samples are stored locally as labelled examples for later profile-specific training.")
 
     def update_controls(self):
         has = bool(self.output.get("1.0", "end-1c").strip())
