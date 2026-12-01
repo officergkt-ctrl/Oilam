@@ -30,7 +30,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install pillow pyinstaller huggingface_hub
-          python -m pip install git+https://github.com/itayinbar/heb-ocr.git
+          python -m pip install git+https://github.com/itayinbarr/heb-ocr.git
 
       - name: Download Hebrew handwriting model for offline use
         shell: pwsh
