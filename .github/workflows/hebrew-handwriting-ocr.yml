@@ -41,7 +41,7 @@ jobs:
         shell: pwsh
         working-directory: HebrewHandwritingOCR
         run: |
-          pyinstaller --noconfirm --clean --windowed --onefile --name HebrewHandwritingOCR --add-data "models;models" --collect-all torch --collect-all hebocr app.py
+          pyinstaller --noconfirm --clean --windowed --onefile --name HebrewHandwritingOCR --add-data "models;models" --collect-all torch --collect-all hebocr --collect-all transformers --collect-all tokenizers --collect-all safetensors app.py
 
       - name: Upload Windows app
         uses: actions/upload-artifact@v4
