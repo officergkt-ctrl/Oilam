@@ -237,6 +237,13 @@ class TorahOCRApp:
     def worker(self):
         try:
             rec = self.load_recognizer()
+            # Restore the packaged word model before applying the selected profile's vocabulary.
+            if not hasattr(rec, "_packaged_word_counts"):
+                rec._packaged_word_counts = dict(rec.word_lm.counts)
+                rec._packaged_word_total = rec.word_lm.total
+            rec.word_lm.counts.clear()
+            rec.word_lm.counts.update(rec._packaged_word_counts)
+            rec.word_lm.total = rec._packaged_word_total
             # Add this writer profile's personal Torah vocabulary to the word prior.
             for term in self.store.words(self.active_pid()):
                 for token in re.findall("[א-ת']+", term):
@@ -288,6 +295,12 @@ class TorahOCRApp:
         if corrected != transcript:
             self.output.delete("1.0", "end")
             self.output.insert("1.0", corrected, "rtl")
+            offset = 0
+            for rec in records:
+                line = rec.get("text", "")
+                if line.strip() and float(rec.get("confidence", 1.0)) < LOW_CONFIDENCE:
+                    self.output.tag_add("uncertain", f"1.0+{offset}c", f"1.0+{offset + len(line)}c")
+                offset += len(line) + 1
         self.learn_btn.config(state="normal")
         self.status.set("Recognition complete. Yellow lines need careful checking. Edit the text, then save corrections to this profile.")
         self.update_controls()
