@@ -24,4 +24,4 @@ The GitHub Actions workflow builds a self-contained Windows x64 executable and u
 
 ## Model and attribution
 
-Recognition is powered by [Mishkefet-v1 / heb-ocr](https://github.com/itayinbar/heb-ocr), by Itay Inbar. The model weights and associated data have their own licence terms; see the upstream project and model card before redistribution or commercial use.
+Recognition is powered by [Mishkefet-v1 / heb-ocr](https://github.com/itayinbarr/heb-ocr), by Itay Inbar. The model weights and associated data have their own licence terms; see the upstream project and model card before redistribution or commercial use.
