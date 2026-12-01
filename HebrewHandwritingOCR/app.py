@@ -105,8 +105,9 @@ class TorahOCRApp:
     def __init__(self, root):
         self.root = root
         self.root.title(APP_TITLE)
-        self.root.geometry("1080x760")
-        self.root.minsize(760, 560)
+        self.root.geometry("1180x820")
+        self.root.minsize(860, 640)
+        self.root.configure(bg="#0b1220")
         self.store = ProfileStore()
         self.image_path = None
         self.page_image = None
@@ -115,54 +116,105 @@ class TorahOCRApp:
         self.line_records = []
 
         style = ttk.Style()
-        try:
-            style.theme_use("vista")
-        except tk.TclError:
-            pass
+        style.theme_use("clam")
+        style.configure("TFrame", background="#0b1220")
+        style.configure("Panel.TFrame", background="#111c30")
+        style.configure("TLabel", background="#0b1220", foreground="#dbe6f5", font=("Segoe UI", 10))
+        style.configure("Muted.TLabel", background="#0b1220", foreground="#91a4bd", font=("Segoe UI", 9))
+        style.configure("Panel.TLabel", background="#111c30", foreground="#e7eef9", font=("Segoe UI", 10))
+        style.configure("Heading.TLabel", background="#0b1220", foreground="#f4f7fc", font=("Segoe UI", 23, "bold"))
+        style.configure("Subheading.TLabel", background="#111c30", foreground="#f4f7fc", font=("Segoe UI", 12, "bold"))
+        style.configure("TButton", font=("Segoe UI", 10, "bold"), padding=(12, 9),
+                        background="#243752", foreground="#edf5ff", borderwidth=0)
+        style.map("TButton", background=[("active", "#314a6d"), ("disabled", "#1a2638")],
+                  foreground=[("disabled", "#718096")])
+        style.configure("Accent.TButton", background="#1686e8", foreground="white")
+        style.map("Accent.TButton", background=[("active", "#329cf6"), ("disabled", "#29415b")])
+        style.configure("TCombobox", padding=8, fieldbackground="#1b2a40", background="#1b2a40",
+                        foreground="#edf5ff", arrowcolor="#9fc8f5")
+        style.map("TCombobox", fieldbackground=[("readonly", "#1b2a40")],
+                  foreground=[("readonly", "#edf5ff")])
 
-        outer = ttk.Frame(root, padding=14)
-        outer.pack(fill="both", expand=True)
-        ttk.Label(outer, text="Torah Handwriting OCR", font=("Segoe UI", 20, "bold")).pack(anchor="w")
-        ttk.Label(outer, text="Offline Hebrew and Torah-text transcription. Review highlighted uncertain lines before copying or saving.",
-                  wraplength=1000).pack(anchor="w", pady=(3, 10))
+        outer = tk.Frame(root, bg="#0b1220")
+        outer.pack(fill="both", expand=True, padx=24, pady=20)
 
-        profile_bar = ttk.Frame(outer)
-        profile_bar.pack(fill="x", pady=(0, 10))
-        ttk.Label(profile_bar, text="Handwriting profile:").pack(side="left")
+        header = tk.Frame(outer, bg="#0b1220")
+        header.pack(fill="x", pady=(0, 18))
+        title_area = tk.Frame(header, bg="#0b1220")
+        title_area.pack(side="left", fill="x", expand=True)
+        ttk.Label(title_area, text="Torah Handwriting OCR", style="Heading.TLabel").pack(anchor="w")
+        ttk.Label(title_area, text="Private, offline transcription for Hebrew and Torah manuscripts",
+                  style="Muted.TLabel").pack(anchor="w", pady=(4, 0))
+        self.profile_info = ttk.Label(header, text="", style="Muted.TLabel")
+        self.profile_info.pack(side="right", anchor="s", padx=(12, 0), pady=5)
+
+        workspace = tk.Frame(outer, bg="#0b1220")
+        workspace.pack(fill="both", expand=True)
+        sidebar = tk.Frame(workspace, bg="#111c30", width=270, padx=16, pady=16)
+        sidebar.pack(side="left", fill="y", padx=(0, 16))
+        sidebar.pack_propagate(False)
+        ttk.Label(sidebar, text="WORKSPACE", style="Muted.TLabel").pack(anchor="w", pady=(0, 12))
+
+        ttk.Label(sidebar, text="Handwriting profile", style="Panel.TLabel").pack(anchor="w")
         self.profile_var = tk.StringVar()
-        self.profile_box = ttk.Combobox(profile_bar, textvariable=self.profile_var, state="readonly", width=24)
-        self.profile_box.pack(side="left", padx=6)
+        self.profile_box = ttk.Combobox(sidebar, textvariable=self.profile_var, state="readonly")
+        self.profile_box.pack(fill="x", pady=(6, 8))
         self.profile_box.bind("<<ComboboxSelected>>", lambda _e: self.refresh_profile_info())
-        ttk.Button(profile_bar, text="New profile", command=self.new_profile).pack(side="left", padx=4)
-        ttk.Button(profile_bar, text="Add dictionary word", command=self.add_word).pack(side="left", padx=4)
-        ttk.Button(profile_bar, text="Train a letter from image", command=self.train_letter).pack(side="left", padx=4)
-        self.profile_info = ttk.Label(profile_bar, text="")
-        self.profile_info.pack(side="right")
-        self.refresh_profiles()
+        ttk.Button(sidebar, text="＋  New writer profile", command=self.new_profile).pack(fill="x", pady=3)
+        ttk.Button(sidebar, text="＋  Add Torah dictionary word", command=self.add_word).pack(fill="x", pady=3)
+        ttk.Button(sidebar, text="✎  Label a handwritten letter", command=self.train_letter).pack(fill="x", pady=3)
 
-        toolbar = ttk.Frame(outer)
-        toolbar.pack(fill="x", pady=(0, 8))
-        self.open_btn = ttk.Button(toolbar, text="Open page…", command=self.open_image)
+        tk.Frame(sidebar, bg="#263852", height=1).pack(fill="x", pady=18)
+        ttk.Label(sidebar, text="HOW IT WORKS", style="Muted.TLabel").pack(anchor="w", pady=(0, 8))
+        ttk.Label(sidebar, text="1. Open a scan or photo\n2. Choose the writer's profile\n3. Run offline recognition\n4. Review yellow highlights\n5. Save your corrections",
+                  style="Panel.TLabel", justify="left").pack(anchor="w")
+        tk.Frame(sidebar, bg="#263852", height=1).pack(fill="x", pady=18)
+        ttk.Label(sidebar, text="Recognition runs locally. Your pages and profiles stay on this computer.",
+                  style="Muted.TLabel", wraplength=225, justify="left").pack(anchor="w")
+
+        main = tk.Frame(workspace, bg="#0b1220")
+        main.pack(side="left", fill="both", expand=True)
+        actions = tk.Frame(main, bg="#0b1220")
+        actions.pack(fill="x", pady=(0, 12))
+        self.open_btn = ttk.Button(actions, text="Open handwritten page…", command=self.open_image)
         self.open_btn.pack(side="left")
-        self.run_btn = ttk.Button(toolbar, text="Recognize", command=self.start_recognition, state="disabled")
-        self.run_btn.pack(side="left", padx=6)
-        self.learn_btn = ttk.Button(toolbar, text="Save corrections to profile", command=self.save_corrections, state="disabled")
-        self.learn_btn.pack(side="left", padx=6)
-        ttk.Button(toolbar, text="Copy", command=self.copy_text).pack(side="right")
-        ttk.Button(toolbar, text="Save text…", command=self.save_text).pack(side="right", padx=6)
+        self.run_btn = ttk.Button(actions, text="Recognize page", style="Accent.TButton",
+                                  command=self.start_recognition, state="disabled")
+        self.run_btn.pack(side="left", padx=8)
+        ttk.Button(actions, text="Copy text", command=self.copy_text).pack(side="right")
+        ttk.Button(actions, text="Save .txt", command=self.save_text).pack(side="right", padx=8)
 
-        self.file_label = ttk.Label(outer, text="No page selected")
-        self.file_label.pack(anchor="w", pady=(0, 6))
-        self.output = tk.Text(outer, wrap="word", font=("Arial", 16), padx=12, pady=12,
-                              undo=True, background="white", relief="solid", borderwidth=1)
+        self.file_label = ttk.Label(main, text="No page selected", style="Muted.TLabel")
+        self.file_label.pack(anchor="w", pady=(0, 10))
+
+        editor_card = tk.Frame(main, bg="#111c30", padx=12, pady=12)
+        editor_card.pack(fill="both", expand=True)
+        editor_head = tk.Frame(editor_card, bg="#111c30")
+        editor_head.pack(fill="x", pady=(0, 8))
+        ttk.Label(editor_head, text="TRANSCRIPTION", style="Subheading.TLabel").pack(side="left")
+        ttk.Label(editor_head, text="RTL · Edit freely", style="Muted.TLabel").pack(side="right")
+        text_wrap = tk.Frame(editor_card, bg="#d9e4f2", padx=1, pady=1)
+        text_wrap.pack(fill="both", expand=True)
+        self.output = tk.Text(text_wrap, wrap="word", font=("Arial", 17), padx=18, pady=16,
+                              undo=True, background="#f8fafc", foreground="#14243a",
+                              insertbackground="#167bd1", relief="flat", borderwidth=0,
+                              selectbackground="#b8dcff", selectforeground="#10233b")
         self.output.pack(fill="both", expand=True)
-        self.output.tag_configure("rtl", justify="right")
-        self.output.tag_configure("uncertain", background="#ffe3a3", foreground="#6b3d00")
+        self.output.tag_configure("rtl", justify="right", lmargin1=10, lmargin2=10, rmargin=10, spacing3=7)
+        self.output.tag_configure("uncertain", background="#ffe7ad", foreground="#744400")
         self.output.bind("<KeyRelease>", lambda _e: self.update_controls())
+
+        footer = tk.Frame(outer, bg="#0b1220")
+        footer.pack(fill="x", pady=(12, 0))
+        self.learn_btn = ttk.Button(footer, text="Save corrections to this profile",
+                                    command=self.save_corrections, state="disabled")
+        self.learn_btn.pack(side="left")
         self.status = tk.StringVar(value="Choose a scan or photo of a handwritten page.")
-        ttk.Label(outer, textvariable=self.status, wraplength=1000).pack(anchor="w", pady=(8, 0))
-        ttk.Label(outer, text="Yellow lines are low-confidence readings. Confidence is a model signal, not a guarantee.",
-                  foreground="#775500").pack(anchor="w", pady=(3, 0))
+        ttk.Label(footer, textvariable=self.status, style="Muted.TLabel",
+                  wraplength=600).pack(side="left", padx=14, fill="x", expand=True)
+        ttk.Label(outer, text="Yellow highlighting marks lower-confidence lines; always verify the original manuscript.",
+                  style="Muted.TLabel").pack(anchor="w", pady=(8, 0))
+        self.refresh_profiles()
 
     def active_pid(self):
         return self.store.profile_id(self.profile_var.get())
